@@ -1,13 +1,16 @@
 #!/bin/sh
-# Installs SP HA Kiosk on the tablet connected via adb and grants what it needs.
-# Usage: scripts/install.sh [path/to.apk]
+# Installs (or updates) SP HA Kiosk on the device connected via adb and grants what it needs.
+# macOS / Linux. Usage: scripts/install.sh [path/to.apk]
 set -e
 PKG=com.sp.hakiosk
 APK=${1:-}
+command -v adb >/dev/null || { echo "adb not found: install the Android platform tools"; exit 1; }
 if [ -z "$APK" ]; then
-  APK=app/build/outputs/apk/release/app-release.apk
-  [ -f "$APK" ] || APK=app/build/outputs/apk/debug/app-debug.apk
+  for f in app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/debug/app-debug.apk $(ls -t sp-ha-kiosk-*.apk 2>/dev/null); do
+    [ -f "$f" ] && { APK=$f; break; }
+  done
 fi
+[ -n "$APK" ] && [ -f "$APK" ] || { echo "APK not found. Usage: scripts/install.sh path/to/app.apk"; exit 1; }
 echo "Installing $APK"
 adb install -r "$APK"
 adb shell pm grant $PKG android.permission.CAMERA
